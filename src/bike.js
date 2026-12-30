@@ -94,11 +94,11 @@ export function createBike(assets, { paintId, kitId, glowId, withRider = true, l
   const glowLight = new THREE.PointLight(glowColor, glow.id === 'off' ? 0 : 3.4, 7, 2);
   glowLight.position.set(0, 0.18, 0.05);
   const blob = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.2, 4.0),
+    new THREE.CircleGeometry(1.15, 32),
     new THREE.ShaderMaterial({
       uniforms: {
         uColor: { value: glowColor.clone() },
-        uOpacity: { value: glow.id === 'off' ? 0 : 0.42 },
+        uOpacity: { value: glow.id === 'off' ? 0 : 0.28 },
       },
       transparent: true,
       depthWrite: false,
@@ -116,8 +116,8 @@ export function createBike(assets, { paintId, kitId, glowId, withRider = true, l
         varying vec2 vUv;
         void main() {
           vec2 p = vUv * 2.0 - 1.0;
-          float d = length(p * vec2(1.15, 0.85));
-          float a = smoothstep(1.0, 0.15, d) * uOpacity;
+          float d = length(p);
+          float a = smoothstep(0.98, 0.12, d) * uOpacity;
           if (a < 0.01) discard;
           gl_FragColor = vec4(uColor, a);
         }
@@ -182,7 +182,7 @@ export function applyCustomization(bike, { paintId, kitId, glowId }) {
   bike.stripMat.emissive.copy(c);
   bike.stripMat.emissiveIntensity = glow.id === 'off' ? 0 : 4.5;
   bike.blob.material.uniforms.uColor.value.copy(c);
-  bike.blob.material.uniforms.uOpacity.value = glow.id === 'off' ? 0 : 0.42;
+  bike.blob.material.uniforms.uOpacity.value = glow.id === 'off' ? 0 : 0.28;
 }
 
 export function updateBikeVisual(bike, dt, { speed, throttle, brake, steer, bump }) {

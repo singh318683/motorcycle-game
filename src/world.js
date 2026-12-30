@@ -17,6 +17,16 @@ function prep(root) {
     if (o.isMesh) {
       o.castShadow = true;
       o.receiveShadow = true;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => {
+        if (!m) return;
+        m.envMapIntensity = 0.85;
+        if (m.map) {
+          m.map.anisotropy = 8;
+          m.map.minFilter = THREE.LinearMipmapLinearFilter;
+        }
+        if (m.normalMap) m.normalScale = new THREE.Vector2(1.1, 1.1);
+      });
     }
   });
   return root;
@@ -96,8 +106,8 @@ export class World {
       normalScale: new THREE.Vector2(0.9, 0.9),
       roughness: 0.78,
       metalness: 0.04,
-      color: 0x8d9098,
-      envMapIntensity: 0.55,
+      color: 0x6f7278,
+      envMapIntensity: 0.4,
     });
     const conc = this.walkMat;
     this.assets.textures.concreteDiff.repeat.set(20, 80);
@@ -139,9 +149,10 @@ export class World {
         if (!o.isMesh || !o.material) return;
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         mats.forEach((m) => {
-          if (m.color) m.color.multiplyScalar(0.62);
-          if (m.emissive) m.emissive.multiplyScalar(0.25);
-          m.envMapIntensity = 0.45;
+          if (m.color) m.color.multiplyScalar(0.78);
+          if (m.emissive) m.emissive.multiplyScalar(0.35);
+          m.envMapIntensity = 0.55;
+          if (m.map) m.map.anisotropy = 8;
         });
       });
       tile.position.set(0, 0.002, (i - ROAD_COUNT / 2) * ROAD_LEN);

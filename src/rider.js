@@ -50,6 +50,25 @@ function torsoGeometry() {
 }
 
 export function createRacingRider(assets, { suit = 0x1a2744, accent = 0xd6dde8 } = {}) {
+  if (assets?.models?.riderPosed) {
+    const root = new THREE.Group();
+    root.name = 'rider';
+    const posed = assets.models.riderPosed.scene.clone(true);
+    posed.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+        o.frustumCulled = false;
+        if (o.material) {
+          o.material = o.material.clone();
+          o.material.envMapIntensity = 1.1;
+        }
+      }
+    });
+    // Blender export: rider faces -Y in Blender, which becomes +Z in glTF.
+    root.add(posed);
+    return root;
+  }
   const root = new THREE.Group();
   root.name = 'rider';
 
@@ -167,8 +186,8 @@ export function createRacingRider(assets, { suit = 0x1a2744, accent = 0xd6dde8 }
     helmet.name = 'helmet';
     helmet.scale.setScalar(0.145);
     helmet.position.copy(head);
-    // Helmet visor faces -Z in the source mesh; PI turns it toward the nose (+Z).
-    helmet.rotation.set(-0.22, Math.PI, 0);
+    // Source visor faces glTF +Z, the same direction as the bike nose.
+    helmet.rotation.set(-0.18, 0, 0);
     helmet.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = true;

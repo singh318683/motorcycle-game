@@ -78,9 +78,9 @@ export function buildBodyKit(kitId, paintColor) {
     add(kit, splitter);
 
     const cheek = (side) => {
-      const c = panel(0.16, 0.28, 0.05, paint);
-      c.position.set(0.25 * side, 0.60, 0.46);
-      c.rotation.y = 0.55 * side;
+      const c = panel(0.12, 0.22, 0.04, paint);
+      c.position.set(0.22 * side, 0.62, 0.50);
+      c.rotation.y = 0.35 * side;
       return c;
     };
     add(kit, cheek(-1));

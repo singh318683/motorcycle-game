@@ -45,7 +45,7 @@ Poly Haven license: [https://polyhaven.com/license](https://polyhaven.com/licens
 
 The following are generated in code and are original to this project:
 
-- Racing rider body, suit, gloves, boots, rain, splashes, and tire spray
+- Posed racing rider mesh baked in Blender, rain, splashes, and tire spray
 - Body-kit meshes (Razor Aero, Ronin Street, Phantom Wide, stock lip)
 - Neon underglow strips, lights, and road glow
 - Tire, carbon, and paint normal maps

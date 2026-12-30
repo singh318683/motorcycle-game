@@ -20,7 +20,7 @@ export class RainSystem {
       new THREE.LineBasicMaterial({
         color: 0xb9d4ea,
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.18,
         depthWrite: false,
       }),
     );

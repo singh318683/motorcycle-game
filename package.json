@@ -1,0 +1,21 @@
+{
+  "name": "noxline",
+  "version": "1.0.0",
+  "description": "Noxline — neon night motorcycle street racer by Ikshana Solutions",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "cap:sync": "npx cap sync"
+  },
+  "author": "Ikshana Solutions",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.7"
+  }
+}

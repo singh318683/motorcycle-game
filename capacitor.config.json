@@ -1,0 +1,18 @@
+{
+  "appId": "com.ikshanasolutions.noxline",
+  "appName": "Noxline",
+  "webDir": "dist",
+  "backgroundColor": "#05060c",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#05060c",
+    "preferredContentMode": "mobile"
+  },
+  "android": {
+    "backgroundColor": "#05060c",
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

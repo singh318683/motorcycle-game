@@ -213,8 +213,40 @@ export function createComposer(renderer, scene, camera, quality) {
   const blur = new ShaderPass(MotionBlurShader);
   blur.enabled = quality.motionBlur;
   composer.addPass(blur);
+  let grade = null;
+  if (quality.grade) {
+    grade = new ShaderPass({
+      uniforms: {
+        tDiffuse: { value: null },
+        uTime: { value: 0 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        varying vec2 vUv;
+        void main() {
+          vec4 c = texture2D(tDiffuse, vUv);
+          vec3 col = c.rgb;
+          col = pow(col, vec3(0.96));
+          col.r *= 1.04;
+          col.b *= 1.08;
+          col.g *= 0.98;
+          float vig = smoothstep(1.15, 0.35, length(vUv - 0.5));
+          col *= mix(0.78, 1.0, vig);
+          gl_FragColor = vec4(col, c.a);
+        }
+      `,
+    });
+    composer.addPass(grade);
+  }
   composer.addPass(new OutputPass());
-  return { composer, bloom, blur };
+  return { composer, bloom, blur, grade };
 }
 
 export function setMotionBlur(blurPass, speed, enabled) {

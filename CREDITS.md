@@ -12,6 +12,7 @@ All third-party assets below are licensed for commercial use and redistribution.
 | Cruiser Motorcycle | [tevy.dev](https://tevy.dev/models/cruiser-motorcycle) | CC0 1.0 | Rival bike |
 | Cyclist | [tevy.dev](https://tevy.dev/models/cyclist) | CC0 1.0 | Bundled source asset; the in-game rider is original procedural geometry |
 | Motorcycle helmet | [Mint](https://mint.gg/free-3d-models/black-motorcycle-helmet) | CC0 1.0 | Full-face helmet attached to the rider |
+| Motorcycle Racer Character | [Mint](https://mint.gg/free-3d-models/motorcycle-racer-character) | CC0 1.0 | Bundled reference mesh; the in-game rider is original seated geometry using the helmet |
 | Five-Door Hatchback | [tevy.dev](https://tevy.dev/models/hatchback) | CC0 1.0 | Traffic |
 | Mid-Size SUV | [tevy.dev](https://tevy.dev/models/suv) | CC0 1.0 | Traffic |
 | Family Estate Car | [tevy.dev](https://tevy.dev/models/estate-car) | CC0 1.0 | Traffic |
@@ -34,7 +35,9 @@ tevy assets are CC0 1.0 according to [tevy.dev](https://tevy.dev/llms.txt). Mint
 | Studio Small 09 (1K HDR) | [Poly Haven](https://polyhaven.com/a/studio_small_09) | CC0 1.0 |
 | Asphalt 02 diffuse / normal / roughness (1K) | [Poly Haven](https://polyhaven.com/a/asphalt_02) | CC0 1.0 |
 | Metal Plate diffuse / normal / roughness (1K) | [Poly Haven](https://polyhaven.com/a/metal_plate) | CC0 1.0 |
-| Concrete Floor 02 diffuse / normal (1K) | [Poly Haven](https://polyhaven.com/a/concrete_floor_02) | CC0 1.0 |
+| Asphalt 02 ambient occlusion (1K) | [Poly Haven](https://polyhaven.com/a/asphalt_02) | CC0 1.0 |
+| Concrete Floor 02 diffuse / normal / roughness / AO (1K) | [Poly Haven](https://polyhaven.com/a/concrete_floor_02) | CC0 1.0 |
+| Leather White diffuse / normal (1K) | [Poly Haven](https://polyhaven.com/a/leather_white) | CC0 1.0 |
 
 Poly Haven license: [https://polyhaven.com/license](https://polyhaven.com/license)
 
@@ -42,7 +45,7 @@ Poly Haven license: [https://polyhaven.com/license](https://polyhaven.com/licens
 
 The following are generated in code and are original to this project:
 
-- Racing rider body, suit, gloves, and boots
+- Racing rider body, suit, gloves, boots, rain, splashes, and tire spray
 - Body-kit meshes (Razor Aero, Ronin Street, Phantom Wide, stock lip)
 - Neon underglow strips, lights, and road glow
 - Tire, carbon, and paint normal maps

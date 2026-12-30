@@ -40,6 +40,7 @@ const DEFAULT = {
   races: 0,
   muted: false,
   quality: 'auto',
+  rain: true,
 };
 
 export function loadSave() {

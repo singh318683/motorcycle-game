@@ -8,6 +8,8 @@ import { loadSave, writeSave, PAINTS, KITS, GLOWS, isUnlocked, unlockItem } from
 import { createBike, applyCustomization, updateBikeVisual, createRival } from './bike.js';
 import { World, roadBump } from './world.js';
 import { ContactShadows, createComposer, setMotionBlur } from './fx.js';
+import { RainSystem } from './rain.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 
 const canvas = document.getElementById('view');
 const ui = document.getElementById('ui');
@@ -98,6 +100,10 @@ let paused = false;
 let clock = new THREE.Clock();
 let garageAngle = 0.95;
 let garageDrag = null;
+let rain = null;
+let roadReflector = null;
+let garageReflector = null;
+if (save.rain === undefined) save.rain = true;
 
 const race = {
   z: 0,
@@ -180,6 +186,7 @@ function menuScreen() {
         <div class="row">
           <button class="ghost" data-act="mute">${save.muted ? 'Unmute' : 'Mute'}</button>
           <button class="ghost" data-act="quality">Quality: ${save.quality}</button>
+        <button class="ghost" data-act="rain">Rain: ${save.rain ? 'On' : 'Off'}</button>
         </div>
         <p class="muted">Desktop: WASD / arrows drive, Shift nitro, P pause, M mute. Mobile: on-screen pads.</p>
       </div>
@@ -190,6 +197,7 @@ function menuScreen() {
 function garageScreen() {
   mode = 'garage';
   setEnv('studio');
+  rain?.setEnabled(false);
   const kit = KITS.find((k) => k.id === save.kit);
   show(`
     <div class="screen">
@@ -275,6 +283,7 @@ function hudScreen() {
         <div class="stat"><span>Time</span><b id="tm">0.0</b></div>
         <div class="stat"><span>Left</span><b id="dst">1600 m</b></div>
         <div class="row">
+          <button class="icon-btn interactive" data-act="rain">${save.rain ? 'Rain' : 'Dry'}</button>
           <button class="icon-btn interactive" data-act="mute">${save.muted ? '🔇' : '🔊'}</button>
           <button class="icon-btn interactive" data-act="pause">II</button>
         </div>
@@ -357,6 +366,14 @@ ui.addEventListener('click', async (e) => {
     if (mode === 'menu') menuScreen();
     else if (mode === 'race') hudScreen();
   }
+  if (act === 'rain') {
+    save.rain = !save.rain;
+    writeSave(save);
+    applyRain();
+    if (mode === 'menu') menuScreen();
+    else if (mode === 'race') hudScreen();
+    else if (mode === 'garage') garageScreen();
+  }
   if (act === 'quality') {
     const order = ['auto', 'low', 'medium', 'high'];
     save.quality = order[(order.indexOf(save.quality) + 1) % order.length];
@@ -368,6 +385,12 @@ ui.addEventListener('click', async (e) => {
     menuScreen();
   }
 });
+
+function applyRain() {
+  rain?.setEnabled(!!save.rain && mode !== 'garage');
+  world?.setWet(!!save.rain);
+  if (roadReflector) roadReflector.visible = !!save.rain && quality.reflections && mode === 'race';
+}
 
 function togglePause(force) {
   if (mode !== 'race' || race.finished) return;
@@ -464,6 +487,8 @@ function startRace() {
   if (garageBike) garageBike.root.visible = false;
   if (!world) world = new World(scene, assets, quality);
   world.group.visible = true;
+  world.setWet(!!save.rain);
+  applyRain();
   if (playerBike) scene.remove(playerBike.root);
   playerBike = createBike(assets, { paintId: save.paint, kitId: save.kit, glowId: save.glow, withRider: true });
   scene.add(playerBike.root);
@@ -634,6 +659,32 @@ async function boot() {
   composerPack = createComposer(renderer, scene, camera, quality);
   scene.add(contacts.plane);
   contacts.plane.visible = false;
+  rain = new RainSystem(scene, quality);
+  if (quality.reflections) {
+    roadReflector = new Reflector(new THREE.PlaneGeometry(16.2, 90), {
+      textureWidth: quality.reflectSize,
+      textureHeight: quality.reflectSize,
+      color: 0x6d7c8c,
+      clipBias: 0.003,
+    });
+    roadReflector.rotation.x = -Math.PI / 2;
+    roadReflector.position.y = 0.025;
+    roadReflector.material.transparent = true;
+    roadReflector.material.opacity = 0.32;
+    roadReflector.material.depthWrite = false;
+    scene.add(roadReflector);
+    garageReflector = new Reflector(new THREE.CircleGeometry(8.6, 48), {
+      textureWidth: quality.reflectSize,
+      textureHeight: quality.reflectSize,
+      color: 0x8a93a3,
+      clipBias: 0.003,
+    });
+    garageReflector.rotation.x = -Math.PI / 2;
+    garageReflector.position.y = 0.02;
+    garageReflector.visible = false;
+    scene.add(garageReflector);
+  }
+  applyRain();
   menuScreen();
   clock.start();
   renderer.setAnimationLoop(tick);
@@ -676,6 +727,20 @@ function tickInner() {
   }
   if (mode === 'race' && !paused && !race.finished) updateRace(dt, ctl, rawDt);
 
+  if (rain) {
+    const focus = mode === 'race' && playerBike ? playerBike.root.position : camera.position;
+    rain.update(dt, focus, mode === 'race' ? race.speed : 0);
+  }
+  if (roadReflector) {
+    const racing = mode === 'race' && world?.group.visible;
+    roadReflector.visible = !!racing && !!save.rain && quality.reflections;
+    if (roadReflector.visible && playerBike) {
+      roadReflector.position.x = 0;
+      roadReflector.position.z = playerBike.root.position.z + 8;
+    }
+  }
+  if (garageReflector) garageReflector.visible = mode === 'garage' || mode === 'menu';
+
   const follow = mode === 'race' && playerBike ? playerBike.root.position : (garageBike?.root.position || new THREE.Vector3());
   const bikeRoot = mode === 'race' ? playerBike?.root : garageBike?.root;
   if (quality.contact && bikeRoot && (mode === 'race' || mode === 'garage' || mode === 'menu')) {
@@ -693,7 +758,7 @@ function tickInner() {
     racing: mode === 'race' && !paused,
   });
 
-  if (quality.bloom || quality.motionBlur) composerPack.composer.render();
+  if (quality.bloom || quality.motionBlur || quality.grade) composerPack.composer.render();
   else renderer.render(scene, camera);
 }
 

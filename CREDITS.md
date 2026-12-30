@@ -10,7 +10,7 @@ All third-party assets below are licensed for commercial use and redistribution.
 | --- | --- | --- | --- |
 | Sport Motorcycle | [tevy.dev](https://tevy.dev/models/sport-motorcycle) | CC0 1.0 | Player and rival sport bike; LOD0 and LOD1 |
 | Cruiser Motorcycle | [tevy.dev](https://tevy.dev/models/cruiser-motorcycle) | CC0 1.0 | Rival bike |
-| Cyclist | [tevy.dev](https://tevy.dev/models/cyclist) | CC0 1.0 | Rider mesh and skeleton, posed in-game |
+| Cyclist | [tevy.dev](https://tevy.dev/models/cyclist) | CC0 1.0 | Bundled source asset; the in-game rider is original procedural geometry |
 | Motorcycle helmet | [Mint](https://mint.gg/free-3d-models/black-motorcycle-helmet) | CC0 1.0 | Full-face helmet attached to the rider |
 | Five-Door Hatchback | [tevy.dev](https://tevy.dev/models/hatchback) | CC0 1.0 | Traffic |
 | Mid-Size SUV | [tevy.dev](https://tevy.dev/models/suv) | CC0 1.0 | Traffic |
@@ -42,6 +42,7 @@ Poly Haven license: [https://polyhaven.com/license](https://polyhaven.com/licens
 
 The following are generated in code and are original to this project:
 
+- Racing rider body, suit, gloves, and boots
 - Body-kit meshes (Razor Aero, Ronin Street, Phantom Wide, stock lip)
 - Neon underglow strips, lights, and road glow
 - Tire, carbon, and paint normal maps

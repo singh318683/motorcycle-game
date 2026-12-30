@@ -29,7 +29,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x070914, 0.012);
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 280);
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 420);
 camera.position.set(0, 2.4, -6);
 
 const hemi = new THREE.HemisphereLight(0x8fb4ff, 0x1a1020, 0.35);
@@ -49,6 +49,40 @@ const fill = new THREE.DirectionalLight(0xff7ad9, 0.18);
 fill.position.set(12, 8, 16);
 scene.add(fill);
 
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(380, 24, 16),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      uTop: { value: new THREE.Color(0x050814) },
+      uHorizon: { value: new THREE.Color(0x24365c) },
+      uGlow: { value: new THREE.Color(0x5a2a62) },
+    },
+    vertexShader: `
+      varying vec3 vPos;
+      void main() {
+        vPos = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uTop;
+      uniform vec3 uHorizon;
+      uniform vec3 uGlow;
+      varying vec3 vPos;
+      void main() {
+        float h = clamp(normalize(vPos).y * 0.5 + 0.5, 0.0, 1.0);
+        vec3 col = mix(uHorizon, uTop, smoothstep(0.42, 0.95, h));
+        col = mix(col, uGlow, smoothstep(0.38, 0.5, h) * (1.0 - smoothstep(0.5, 0.62, h)));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  }),
+);
+sky.name = 'nightSky';
+scene.add(sky);
+
 const pmrem = new THREE.PMREMGenerator(renderer);
 const assets = new Assets(renderer);
 const contacts = new ContactShadows(renderer, quality.id === 'low' ? 128 : 256);
@@ -62,7 +96,7 @@ let envStudio = null;
 let mode = 'loading';
 let paused = false;
 let clock = new THREE.Clock();
-let garageAngle = 0.6;
+let garageAngle = 0.95;
 let garageDrag = null;
 
 const race = {
@@ -83,15 +117,18 @@ function setEnv(kind) {
   const src = kind === 'studio' ? assets.hdr.studio : assets.hdr.night;
   const env = kind === 'studio' ? envStudio : envNight;
   scene.environment = env;
+  const skyMesh = scene.getObjectByName('nightSky');
   if (kind === 'studio') {
-    scene.background = new THREE.Color(0x0b0d14);
-    scene.fog = new THREE.FogExp2(0x0b0d14, 0.045);
+    scene.background = new THREE.Color(0x080a12);
+    scene.fog = new THREE.FogExp2(0x080a12, 0.03);
+    if (skyMesh) skyMesh.visible = false;
   } else {
-    scene.background = quality.hdriBg ? src : new THREE.Color(0x070914);
-    scene.fog = new THREE.FogExp2(0x070914, 0.012);
+    scene.background = new THREE.Color(0x050814);
+    scene.fog = new THREE.FogExp2(0x070b16, 0.0065);
+    if (skyMesh) skyMesh.visible = true;
   }
-  scene.environmentIntensity = kind === 'studio' ? 0.85 : 0.8;
-  renderer.toneMappingExposure = kind === 'studio' ? 0.78 : 0.95;
+  scene.environmentIntensity = kind === 'studio' ? 0.9 : 0.72;
+  renderer.toneMappingExposure = kind === 'studio' ? 0.78 : 0.68;
 }
 
 function resize() {
@@ -236,24 +273,22 @@ function hudScreen() {
         <div class="stat"><span>Speed</span><b id="spd">0</b></div>
         <div class="stat"><span>Place</span><b id="plc">1/4</b></div>
         <div class="stat"><span>Time</span><b id="tm">0.0</b></div>
+        <div class="stat"><span>Left</span><b id="dst">1600 m</b></div>
         <div class="row">
           <button class="icon-btn interactive" data-act="mute">${save.muted ? '🔇' : '🔊'}</button>
           <button class="icon-btn interactive" data-act="pause">II</button>
         </div>
       </div>
-      <div class="hud-bottom" style="position:absolute;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(108px + var(--safe-b));align-items:end">
-        <div>
-          <div class="muted">NITRO</div>
-          <div class="nitro"><i id="nitro"></i></div>
-        </div>
-        <div class="stat"><span>Distance</span><b id="dst">0 m</b></div>
+      <div class="hud-nitro">
+        <div class="muted">NITRO</div>
+        <div class="nitro"><i id="nitro"></i></div>
       </div>
       <div class="touch ${input.usingTouch ? 'show' : ''}" id="touch">
-        <div class="pad left">
+        <div class="steer-col">
           <button data-ctrl="left">◀</button>
           <button data-ctrl="right">▶</button>
         </div>
-        <div class="pad right">
+        <div class="action-col">
           <button data-ctrl="brake">BRK</button>
           <button data-ctrl="nitro" class="nitro-btn">NOS</button>
           <button data-ctrl="gas">GAS</button>
@@ -356,13 +391,14 @@ function enterGarage() {
   garageBike.root.rotation.set(0, 0, 0);
   if (!scene.getObjectByName('garageFloor')) {
     const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(8, 48),
+      new THREE.CircleGeometry(9, 64),
       new THREE.MeshStandardMaterial({
         map: assets.textures.concreteDiff,
         normalMap: assets.textures.concreteNor,
-        roughness: 0.7,
-        metalness: 0.15,
-        envMapIntensity: 1,
+        roughness: 0.38,
+        metalness: 0.28,
+        envMapIntensity: 1.15,
+        color: 0x4a5160,
       }),
     );
     floor.rotation.x = -Math.PI / 2;
@@ -370,16 +406,41 @@ function enterGarage() {
     floor.name = 'garageFloor';
     scene.add(floor);
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(3.4, 0.04, 8, 48),
-      new THREE.MeshStandardMaterial({ color: 0x3ce7ff, emissive: 0x3ce7ff, emissiveIntensity: 2 }),
+      new THREE.TorusGeometry(3.15, 0.035, 8, 64),
+      new THREE.MeshStandardMaterial({ color: 0x3ce7ff, emissive: 0x3ce7ff, emissiveIntensity: 1.6 }),
     );
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 0.03;
     ring.name = 'garageRing';
     scene.add(ring);
+    const wall = new THREE.Mesh(
+      new THREE.CylinderGeometry(9.2, 9.2, 5.2, 40, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0x10141f, roughness: 0.7, metalness: 0.2, side: THREE.BackSide }),
+    );
+    wall.position.y = 2.6;
+    wall.name = 'garageWall';
+    scene.add(wall);
+    const ceil = new THREE.Mesh(
+      new THREE.CircleGeometry(9.2, 40),
+      new THREE.MeshStandardMaterial({ color: 0x0b0e16, roughness: 0.8, metalness: 0.1 }),
+    );
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.y = 5.1;
+    ceil.name = 'garageCeil';
+    scene.add(ceil);
+    for (const x of [-2.4, 2.4]) {
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.04, 4.2),
+        new THREE.MeshStandardMaterial({ color: 0xdff7ff, emissive: 0xbfefff, emissiveIntensity: 2.2 }),
+      );
+      bar.position.set(x, 4.85, 0);
+      bar.name = 'garageLight';
+      scene.add(bar);
+    }
   }
-  scene.getObjectByName('garageFloor').visible = true;
-  scene.getObjectByName('garageRing').visible = true;
+  ['garageFloor', 'garageRing', 'garageWall', 'garageCeil', 'garageLight'].forEach((n) => {
+    scene.traverse((o) => { if (o.name === n) o.visible = true; });
+  });
   contacts.plane.visible = quality.contact;
   garageScreen();
 }
@@ -397,8 +458,9 @@ function startRace() {
   race.countdown = 3.2;
   race.place = 1;
   setEnv('night');
-  if (scene.getObjectByName('garageFloor')) scene.getObjectByName('garageFloor').visible = false;
-  if (scene.getObjectByName('garageRing')) scene.getObjectByName('garageRing').visible = false;
+  ['garageFloor', 'garageRing', 'garageWall', 'garageCeil', 'garageLight'].forEach((n) => {
+    scene.traverse((o) => { if (o.name === n) o.visible = false; });
+  });
   if (garageBike) garageBike.root.visible = false;
   if (!world) world = new World(scene, assets, quality);
   world.group.visible = true;
@@ -409,8 +471,8 @@ function startRace() {
   const colors = [0xff3355, 0x33ff99, 0xffcc33];
   race.rivals = colors.map((c, i) => {
     const rival = createRival(assets, c, i === 2 ? 'cruiser' : 'sport');
-    rival.z = -8 - i * 6;
-    rival.x = [-2.2, 2.2, 0][i];
+    rival.z = 16 + i * 11;
+    rival.x = [-2.2, 2.2, 0.2][i];
     rival.speed = 0;
     rival.skill = 0.86 + i * 0.05;
     scene.add(rival.root);
@@ -495,6 +557,7 @@ function updateRace(dt, ctl, rawDt = dt) {
   camera.position.lerp(camTarget, 1 - Math.pow(0.001, dt));
   camera.lookAt(race.x * 0.25, 0.95, race.z + 10);
 
+  sky.position.set(race.x, 0, race.z);
   moon.position.set(race.x - 16, 26, race.z - 8);
   moon.target.position.set(race.x, 0, race.z + 6);
   moon.target.updateMatrixWorld();
@@ -524,14 +587,14 @@ function updateRace(dt, ctl, rawDt = dt) {
 }
 
 function updateGarage(dt) {
-  garageAngle += dt * 0.25;
+  garageAngle += dt * 0.12;
   if (garageBike) {
     garageBike.root.rotation.y = garageAngle;
     updateBikeVisual(garageBike, dt, { speed: 0, throttle: 0, brake: 0, steer: 0, bump: 0.01 });
   }
-  camera.position.set(3.6, 1.45, 3.1);
-  camera.lookAt(0, 0.72, 0);
-  camera.fov = 50;
+  camera.position.set(2.15, 1.18, 2.55);
+  camera.lookAt(0.05, 0.7, 0.05);
+  camera.fov = 38;
   camera.updateProjectionMatrix();
 }
 
@@ -587,7 +650,7 @@ function tick() {
 
 function tickInner() {
   const rawDt = clock.getDelta();
-  const dt = Math.min(0.05, rawDt);
+  const dt = Math.min(0.1, rawDt);
   const ctl = input.sample();
   if (ctl.mute) {
     save.muted = !save.muted;
@@ -606,8 +669,10 @@ function tickInner() {
     }
     garageBike.root.visible = true;
     if (world) world.group.visible = false;
-    const floor = scene.getObjectByName('garageFloor');
-    if (floor) floor.visible = true;
+    ['garageFloor', 'garageRing', 'garageWall', 'garageCeil'].forEach((n) => {
+      const obj = scene.getObjectByName(n);
+      if (obj) obj.visible = true;
+    });
   }
   if (mode === 'race' && !paused && !race.finished) updateRace(dt, ctl, rawDt);
 

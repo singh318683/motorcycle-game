@@ -54,9 +54,9 @@ export class World {
       normalMap: nor,
       normalScale: new THREE.Vector2(1.35, 1.35),
       roughnessMap: rough,
-      roughness: 0.92,
-      metalness: 0.04,
-      envMapIntensity: 0.55,
+      roughness: 0.62,
+      metalness: 0.12,
+      envMapIntensity: 0.85,
     });
     this.roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(16.4, 240, 1, 40), mat);
     this.roadMesh.rotation.x = -Math.PI / 2;
@@ -64,11 +64,11 @@ export class World {
     this.group.add(this.roadMesh);
 
     const lineMat = new THREE.MeshStandardMaterial({
-      color: 0xe8dcb0,
-      roughness: 0.55,
-      metalness: 0.05,
-      emissive: 0x332a10,
-      emissiveIntensity: 0.15,
+      color: 0xc8c0a4,
+      roughness: 0.7,
+      metalness: 0.02,
+      emissive: 0x000000,
+      emissiveIntensity: 0,
     });
     this.laneMarks = new THREE.Group();
     for (let z = -110; z < 130; z += 6) {
@@ -103,6 +103,15 @@ export class World {
     const roadSrc = this.assets.models.road;
     for (let i = 0; i < ROAD_COUNT; i++) {
       const tile = prep(cloneScene(roadSrc));
+      tile.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => {
+          if (m.color) m.color.multiplyScalar(0.62);
+          if (m.emissive) m.emissive.multiplyScalar(0.25);
+          m.envMapIntensity = 0.45;
+        });
+      });
       tile.position.set(0, 0.002, (i - ROAD_COUNT / 2) * ROAD_LEN);
       this.group.add(tile);
       this.roads.push(tile);
@@ -142,7 +151,8 @@ export class World {
           roughness: 0.4,
         }),
       );
-      sign.position.set(i % 2 === 0 ? -13.4 : 13.4, 4.4, z + 4);
+      sign.position.set(i % 2 === 0 ? -13.4 : 13.4, 4.6, z + 4);
+      sign.scale.setScalar(1.15);
       sign.rotation.y = i % 2 === 0 ? Math.PI / 2 : -Math.PI / 2;
       this.group.add(sign);
       this.signs.push(sign);
@@ -169,6 +179,31 @@ export class World {
       s.position.set(i % 2 === 0 ? -8.6 : 8.6, 0, (i - 1.5) * 48);
       this.group.add(s);
     }
+
+    this.skyline = new THREE.Group();
+    const skyMat = new THREE.MeshStandardMaterial({
+      color: 0x0b1020,
+      roughness: 0.85,
+      metalness: 0.1,
+      emissive: 0x1a2744,
+      emissiveIntensity: 0.35,
+    });
+    for (let i = 0; i < 18; i++) {
+      const h = 18 + (i * 17) % 46;
+      const w = 8 + (i * 5) % 10;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 8), skyMat);
+      b.position.set(-70 + i * 8.2, h / 2, 0);
+      this.skyline.add(b);
+      if (i % 2 === 0) {
+        const win = new THREE.Mesh(
+          new THREE.PlaneGeometry(w * 0.7, h * 0.55),
+          new THREE.MeshBasicMaterial({ color: i % 4 === 0 ? 0xffc27a : 0x7ad7ff }),
+        );
+        win.position.set(b.position.x, h * 0.45, 4.05);
+        this.skyline.add(win);
+      }
+    }
+    this.group.add(this.skyline);
   }
 
   makeCar(kind) {
@@ -229,6 +264,7 @@ export class World {
       while (l.position.z < playerZ - 70) l.position.z += 180;
       while (l.position.z > playerZ + 140) l.position.z -= 180;
     });
+    if (this.skyline) this.skyline.position.z = playerZ + 118;
   }
 
   updateTraffic(dt, player) {

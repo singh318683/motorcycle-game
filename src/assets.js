@@ -62,7 +62,6 @@ export class Assets {
       ['bike', () => this.loadModel('bike', quality.id === 'low' ? 'assets/models/sport-motorcycle-lod1.glb' : 'assets/models/sport-motorcycle.glb')],
       ['bike-lod', () => this.loadModel('bikeLod', 'assets/models/sport-motorcycle-lod1.glb')],
       ['cruiser', () => this.loadModel('cruiser', 'assets/models/cruiser-motorcycle.glb')],
-      ['rider', () => this.loadModel('rider', quality.id === 'low' ? 'assets/models/cyclist-lod1.glb' : 'assets/models/cyclist.glb')],
       ['helmet', () => this.loadModel('helmet', 'assets/models/helmet.glb')],
       ['hatch', () => this.loadModel('hatchback', 'assets/models/hatchback.glb')],
       ['suv', () => this.loadModel('suv', 'assets/models/suv.glb')],

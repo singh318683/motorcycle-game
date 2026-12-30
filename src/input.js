@@ -11,7 +11,10 @@ export class Input {
     this.touchThrottle = 0;
     this.touchBrake = 0;
     this.touchNitro = false;
-    this.usingTouch = matchMedia('(pointer: coarse)').matches;
+    this.usingTouch = matchMedia('(pointer: coarse)').matches
+      || navigator.maxTouchPoints > 0
+      || window.innerWidth < 820
+      || Math.min(window.innerWidth, window.innerHeight) < 500;
     this.bind();
   }
 

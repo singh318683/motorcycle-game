@@ -76,15 +76,17 @@ export class ContactShadows {
     this.size = size;
     this.rt = new THREE.WebGLRenderTarget(size, size, { depthBuffer: true });
     this.blur = new THREE.WebGLRenderTarget(size, size);
-    this.cam = new THREE.OrthographicCamera(-1.7, 1.7, 2.1, -2.1, 0.05, 5);
+    this.halfW = 2.3;
+    this.halfL = 2.8;
+    this.cam = new THREE.OrthographicCamera(-this.halfW, this.halfW, this.halfL, -this.halfL, 0.05, 5);
     this.darkMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
     this.hidden = [];
     this.plane = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.4, 4.2),
+      new THREE.PlaneGeometry(this.halfW * 2, this.halfL * 2),
       new THREE.ShaderMaterial({
         uniforms: {
           tShadow: { value: this.rt.texture },
-          uOpacity: { value: 0.78 },
+          uOpacity: { value: 0.5 },
         },
         transparent: true,
         depthWrite: false,
@@ -100,9 +102,16 @@ export class ContactShadows {
           uniform float uOpacity;
           varying vec2 vUv;
           void main() {
-            float s = texture2D(tShadow, vUv).r;
-            float a = (1.0 - s) * uOpacity;
-            if (a < 0.02) discard;
+            vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+            float s = texture2D(tShadow, uv).r;
+            float shade = 1.0 - s;
+            vec2 edge = smoothstep(vec2(0.0), vec2(0.28), vUv) * smoothstep(vec2(0.0), vec2(0.28), 1.0 - vUv);
+            float fade = edge.x * edge.y;
+            float tire = 0.0;
+            tire += smoothstep(0.11, 0.0, length((vUv - vec2(0.5, 0.70)) * vec2(1.8, 1.0)));
+            tire += smoothstep(0.11, 0.0, length((vUv - vec2(0.5, 0.30)) * vec2(1.8, 1.0)));
+            float a = clamp(shade * 0.7 + tire * 0.28, 0.0, 1.0) * fade * uOpacity;
+            if (a < 0.015) discard;
             gl_FragColor = vec4(0.0, 0.0, 0.0, a);
           }
         `,
@@ -170,14 +179,16 @@ export class ContactShadows {
     this.renderer.clear(true, true, true);
     this.renderer.render(scene, this.cam);
 
-    this.blurMat.uniforms.tDiffuse.value = this.rt.texture;
-    this.blurMat.uniforms.uDir.value.set(1, 0);
-    this.renderer.setRenderTarget(this.blur);
-    this.renderer.render(this.quadScene, this.quadCam);
-    this.blurMat.uniforms.tDiffuse.value = this.blur.texture;
-    this.blurMat.uniforms.uDir.value.set(0, 1);
-    this.renderer.setRenderTarget(this.rt);
-    this.renderer.render(this.quadScene, this.quadCam);
+    for (let i = 0; i < 3; i++) {
+      this.blurMat.uniforms.tDiffuse.value = this.rt.texture;
+      this.blurMat.uniforms.uDir.value.set(1.4 + i, 0);
+      this.renderer.setRenderTarget(this.blur);
+      this.renderer.render(this.quadScene, this.quadCam);
+      this.blurMat.uniforms.tDiffuse.value = this.blur.texture;
+      this.blurMat.uniforms.uDir.value.set(0, 1.4 + i);
+      this.renderer.setRenderTarget(this.rt);
+      this.renderer.render(this.quadScene, this.quadCam);
+    }
     this.plane.material.uniforms.tShadow.value = this.rt.texture;
 
     restore.forEach(([obj, vis]) => { obj.visible = vis; });
@@ -196,7 +207,7 @@ export function createComposer(renderer, scene, camera, quality) {
   composer.addPass(new RenderPass(scene, camera));
   let bloom = null;
   if (quality.bloom) {
-    bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.55, 0.7, 0.82);
+    bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.28, 0.45, 0.92);
     composer.addPass(bloom);
   }
   const blur = new ShaderPass(MotionBlurShader);

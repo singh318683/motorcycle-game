@@ -8,6 +8,9 @@ import { loadSave, writeSave, PAINTS, KITS, GLOWS, isUnlocked, unlockItem } from
 import { createBike, applyCustomization, updateBikeVisual, createRival } from './bike.js';
 import { World, roadBump } from './world.js';
 import { ContactShadows, createComposer, setMotionBlur } from './fx.js';
+import { RainSystem } from './rain.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { createPlanarProbe, makeReflectionOverlay } from './wet.js';
 
 const canvas = document.getElementById('view');
 const ui = document.getElementById('ui');
@@ -45,7 +48,7 @@ moon.shadow.camera.right = 18;
 moon.shadow.camera.top = 18;
 moon.shadow.camera.bottom = -18;
 scene.add(moon);
-const fill = new THREE.DirectionalLight(0xff7ad9, 0.18);
+const fill = new THREE.DirectionalLight(0xff7ad9, 0.08);
 fill.position.set(12, 8, 16);
 scene.add(fill);
 
@@ -96,8 +99,14 @@ let envStudio = null;
 let mode = 'loading';
 let paused = false;
 let clock = new THREE.Clock();
-let garageAngle = 0.95;
+let garageAngle = 0.55;
 let garageDrag = null;
+let rain = null;
+let roadProbe = null;
+let roadOverlay = null;
+let garageProbe = null;
+let garageOverlay = null;
+if (save.rain === undefined) save.rain = true;
 
 const race = {
   z: 0,
@@ -180,6 +189,7 @@ function menuScreen() {
         <div class="row">
           <button class="ghost" data-act="mute">${save.muted ? 'Unmute' : 'Mute'}</button>
           <button class="ghost" data-act="quality">Quality: ${save.quality}</button>
+        <button class="ghost" data-act="rain">Rain: ${save.rain ? 'On' : 'Off'}</button>
         </div>
         <p class="muted">Desktop: WASD / arrows drive, Shift nitro, P pause, M mute. Mobile: on-screen pads.</p>
       </div>
@@ -190,6 +200,7 @@ function menuScreen() {
 function garageScreen() {
   mode = 'garage';
   setEnv('studio');
+  rain?.setEnabled(false);
   const kit = KITS.find((k) => k.id === save.kit);
   show(`
     <div class="screen">
@@ -274,7 +285,8 @@ function hudScreen() {
         <div class="stat"><span>Place</span><b id="plc">1/4</b></div>
         <div class="stat"><span>Time</span><b id="tm">0.0</b></div>
         <div class="stat"><span>Left</span><b id="dst">1600 m</b></div>
-        <div class="row">
+        <div class="hud-actions">
+          <button class="icon-btn interactive" data-act="rain" title="Rain">${save.rain ? '☔' : '☀'}</button>
           <button class="icon-btn interactive" data-act="mute">${save.muted ? '🔇' : '🔊'}</button>
           <button class="icon-btn interactive" data-act="pause">II</button>
         </div>
@@ -357,6 +369,14 @@ ui.addEventListener('click', async (e) => {
     if (mode === 'menu') menuScreen();
     else if (mode === 'race') hudScreen();
   }
+  if (act === 'rain') {
+    save.rain = !save.rain;
+    writeSave(save);
+    applyRain();
+    if (mode === 'menu') menuScreen();
+    else if (mode === 'race') hudScreen();
+    else if (mode === 'garage') garageScreen();
+  }
   if (act === 'quality') {
     const order = ['auto', 'low', 'medium', 'high'];
     save.quality = order[(order.indexOf(save.quality) + 1) % order.length];
@@ -368,6 +388,13 @@ ui.addEventListener('click', async (e) => {
     menuScreen();
   }
 });
+
+function applyRain() {
+  rain?.setEnabled(!!save.rain && mode !== 'garage');
+  world?.setWet(!!save.rain);
+  if (roadOverlay) roadOverlay.visible = !!save.rain && quality.reflections && mode === 'race';
+  if (roadProbe) roadProbe.visible = !!save.rain && quality.reflections && mode === 'race';
+}
 
 function togglePause(force) {
   if (mode !== 'race' || race.finished) return;
@@ -464,6 +491,8 @@ function startRace() {
   if (garageBike) garageBike.root.visible = false;
   if (!world) world = new World(scene, assets, quality);
   world.group.visible = true;
+  world.setWet(!!save.rain);
+  applyRain();
   if (playerBike) scene.remove(playerBike.root);
   playerBike = createBike(assets, { paintId: save.paint, kitId: save.kit, glowId: save.glow, withRider: true });
   scene.add(playerBike.root);
@@ -592,8 +621,8 @@ function updateGarage(dt) {
     garageBike.root.rotation.y = garageAngle;
     updateBikeVisual(garageBike, dt, { speed: 0, throttle: 0, brake: 0, steer: 0, bump: 0.01 });
   }
-  camera.position.set(2.15, 1.18, 2.55);
-  camera.lookAt(0.05, 0.7, 0.05);
+  camera.position.set(2.35, 1.22, 2.7);
+  camera.lookAt(0.0, 0.68, 0.15);
   camera.fov = 38;
   camera.updateProjectionMatrix();
 }
@@ -634,6 +663,24 @@ async function boot() {
   composerPack = createComposer(renderer, scene, camera, quality);
   scene.add(contacts.plane);
   contacts.plane.visible = false;
+  rain = new RainSystem(scene, quality);
+  if (quality.reflections) {
+    roadProbe = createPlanarProbe(new THREE.PlaneGeometry(16.2, 90), quality.reflectSize);
+    roadProbe.position.y = 0.02;
+    scene.add(roadProbe);
+    roadOverlay = makeReflectionOverlay(roadProbe, assets.textures.asphaltNor);
+    scene.add(roadOverlay);
+    garageProbe = createPlanarProbe(new THREE.CircleGeometry(8.6, 40), quality.reflectSize);
+    garageProbe.position.y = 0.015;
+    garageProbe.visible = false;
+    scene.add(garageProbe);
+    garageOverlay = makeReflectionOverlay(garageProbe, assets.textures.concreteNor);
+    garageOverlay.scale.set(0.55, 1, 0.2);
+    garageOverlay.material.uniforms.uOpacity.value = 0.22;
+    garageOverlay.visible = false;
+    scene.add(garageOverlay);
+  }
+  applyRain();
   menuScreen();
   clock.start();
   renderer.setAnimationLoop(tick);
@@ -676,6 +723,27 @@ function tickInner() {
   }
   if (mode === 'race' && !paused && !race.finished) updateRace(dt, ctl, rawDt);
 
+  if (rain) {
+    const focus = mode === 'race' && playerBike ? playerBike.root.position : camera.position;
+    rain.update(dt, focus, mode === 'race' ? race.speed : 0);
+  }
+  if (roadProbe && roadOverlay) {
+    const racing = mode === 'race' && world?.group.visible;
+    const on = !!racing && !!save.rain && quality.reflections;
+    roadProbe.visible = on;
+    roadOverlay.visible = on;
+    roadOverlay.material.uniforms.uWet.value = save.rain ? 1 : 0;
+    if (on && playerBike) {
+      roadProbe.position.z = playerBike.root.position.z + 8;
+      roadOverlay.position.z = playerBike.root.position.z + 8;
+    }
+  }
+  if (garageProbe && garageOverlay) {
+    const on = mode === 'garage' || mode === 'menu';
+    garageProbe.visible = on && quality.reflections;
+    garageOverlay.visible = on && quality.reflections;
+  }
+
   const follow = mode === 'race' && playerBike ? playerBike.root.position : (garageBike?.root.position || new THREE.Vector3());
   const bikeRoot = mode === 'race' ? playerBike?.root : garageBike?.root;
   if (quality.contact && bikeRoot && (mode === 'race' || mode === 'garage' || mode === 'menu')) {
@@ -693,7 +761,7 @@ function tickInner() {
     racing: mode === 'race' && !paused,
   });
 
-  if (quality.bloom || quality.motionBlur) composerPack.composer.render();
+  if (quality.bloom || quality.motionBlur || quality.grade) composerPack.composer.render();
   else renderer.render(scene, camera);
 }
 

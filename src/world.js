@@ -17,6 +17,16 @@ function prep(root) {
     if (o.isMesh) {
       o.castShadow = true;
       o.receiveShadow = true;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => {
+        if (!m) return;
+        m.envMapIntensity = 0.85;
+        if (m.map) {
+          m.map.anisotropy = 8;
+          m.map.minFilter = THREE.LinearMipmapLinearFilter;
+        }
+        if (m.normalMap) m.normalScale = new THREE.Vector2(1.1, 1.1);
+      });
     }
   });
   return root;
@@ -49,16 +59,21 @@ export class World {
     diff.repeat.set(8, 80);
     nor.repeat.set(8, 80);
     rough.repeat.set(8, 80);
-    const mat = new THREE.MeshStandardMaterial({
+    const ao = this.assets.textures.asphaltAo;
+    if (ao) ao.repeat.set(8, 80);
+    this.roadMat = new THREE.MeshStandardMaterial({
       map: diff,
       normalMap: nor,
-      normalScale: new THREE.Vector2(1.35, 1.35),
+      normalScale: new THREE.Vector2(1.45, 1.45),
       roughnessMap: rough,
-      roughness: 0.62,
-      metalness: 0.12,
-      envMapIntensity: 0.85,
+      aoMap: ao || null,
+      roughness: 0.58,
+      metalness: 0.14,
+      envMapIntensity: 0.9,
     });
+    const mat = this.roadMat;
     this.roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(16.4, 240, 1, 40), mat);
+    this.roadMesh.geometry.setAttribute('uv2', this.roadMesh.geometry.attributes.uv);
     this.roadMesh.rotation.x = -Math.PI / 2;
     this.roadMesh.receiveShadow = true;
     this.group.add(this.roadMesh);
@@ -81,21 +96,48 @@ export class World {
     }
     this.group.add(this.laneMarks);
 
-    const conc = new THREE.MeshStandardMaterial({
+    const cRough = this.assets.textures.concreteRough;
+    const cAo = this.assets.textures.concreteAo;
+    this.walkMat = new THREE.MeshStandardMaterial({
       map: this.assets.textures.concreteDiff,
       normalMap: this.assets.textures.concreteNor,
-      normalScale: new THREE.Vector2(0.8, 0.8),
-      roughness: 0.9,
-      metalness: 0.02,
+      roughnessMap: cRough || null,
+      aoMap: cAo || null,
+      normalScale: new THREE.Vector2(0.9, 0.9),
+      roughness: 0.78,
+      metalness: 0.04,
+      color: 0x6f7278,
+      envMapIntensity: 0.4,
     });
+    const conc = this.walkMat;
     this.assets.textures.concreteDiff.repeat.set(20, 80);
     this.assets.textures.concreteNor.repeat.set(20, 80);
+    if (cRough) cRough.repeat.set(20, 80);
+    if (cAo) cAo.repeat.set(20, 80);
     for (const side of [-1, 1]) {
       const walk = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 240), conc);
       walk.rotation.x = -Math.PI / 2;
       walk.position.set(side * 10.8, 0.04, 0);
       walk.receiveShadow = true;
+      walk.geometry.setAttribute('uv2', walk.geometry.attributes.uv);
       this.group.add(walk);
+    }
+
+    this.puddles = [];
+    const puddleMat = new THREE.MeshStandardMaterial({
+      color: 0x1a2430,
+      roughness: 0.08,
+      metalness: 0.85,
+      envMapIntensity: 1.6,
+      transparent: true,
+      opacity: 0.72,
+    });
+    for (let i = 0; i < 10; i++) {
+      const p = new THREE.Mesh(new THREE.CircleGeometry(0.45 + (i % 3) * 0.25, 16), puddleMat);
+      p.rotation.x = -Math.PI / 2;
+      p.position.set((i % 2 === 0 ? -1 : 1) * (1.2 + (i % 4)), 0.02, -40 + i * 14);
+      this.group.add(p);
+      this.puddles.push(p);
     }
   }
 
@@ -107,9 +149,10 @@ export class World {
         if (!o.isMesh || !o.material) return;
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         mats.forEach((m) => {
-          if (m.color) m.color.multiplyScalar(0.62);
-          if (m.emissive) m.emissive.multiplyScalar(0.25);
-          m.envMapIntensity = 0.45;
+          if (m.color) m.color.multiplyScalar(0.78);
+          if (m.emissive) m.emissive.multiplyScalar(0.35);
+          m.envMapIntensity = 0.55;
+          if (m.map) m.map.anisotropy = 8;
         });
       });
       tile.position.set(0, 0.002, (i - ROAD_COUNT / 2) * ROAD_LEN);
@@ -199,6 +242,7 @@ export class World {
           new THREE.PlaneGeometry(w * 0.7, h * 0.55),
           new THREE.MeshBasicMaterial({ color: i % 4 === 0 ? 0xffc27a : 0x7ad7ff }),
         );
+        win.material.toneMapped = false;
         win.position.set(b.position.x, h * 0.45, 4.05);
         this.skyline.add(win);
       }
@@ -264,7 +308,24 @@ export class World {
       while (l.position.z < playerZ - 70) l.position.z += 180;
       while (l.position.z > playerZ + 140) l.position.z -= 180;
     });
-    if (this.skyline) this.skyline.position.z = playerZ + 118;
+    if (this.skyline) this.skyline.position.z = playerZ + 108;
+    this.puddles?.forEach((p) => {
+      while (p.position.z < playerZ - 20) p.position.z += 140;
+      while (p.position.z > playerZ + 120) p.position.z -= 140;
+    });
+  }
+
+  setWet(wet) {
+    if (this.roadMat) {
+      this.roadMat.roughness = wet ? 0.22 : 0.62;
+      this.roadMat.metalness = wet ? 0.38 : 0.12;
+      this.roadMat.envMapIntensity = wet ? 1.35 : 0.75;
+    }
+    if (this.walkMat) {
+      this.walkMat.roughness = wet ? 0.38 : 0.82;
+      this.walkMat.envMapIntensity = wet ? 0.9 : 0.45;
+    }
+    this.puddles?.forEach((p) => { p.visible = wet; });
   }
 
   updateTraffic(dt, player) {

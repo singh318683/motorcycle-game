@@ -11,6 +11,12 @@ export const QUALITY = {
     traffic: 4,
     lamps: 6,
     anisotropy: 1,
+    reflections: false,
+    reflectSize: 256,
+    rainCount: 420,
+    rainSplashes: 8,
+    rainSpray: 18,
+    grade: true,
   },
   medium: {
     id: 'medium',
@@ -24,6 +30,12 @@ export const QUALITY = {
     traffic: 6,
     lamps: 8,
     anisotropy: 4,
+    reflections: true,
+    reflectSize: 384,
+    rainCount: 900,
+    rainSplashes: 16,
+    rainSpray: 36,
+    grade: true,
   },
   high: {
     id: 'high',
@@ -37,6 +49,12 @@ export const QUALITY = {
     traffic: 8,
     lamps: 10,
     anisotropy: 8,
+    reflections: true,
+    reflectSize: 640,
+    rainCount: 1400,
+    rainSplashes: 24,
+    rainSpray: 56,
+    grade: true,
   },
 };
 

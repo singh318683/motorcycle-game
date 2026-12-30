@@ -28,6 +28,7 @@ npm run preview
 | Nitro | `Shift` / `Space` | **NOS** |
 | Pause | `P` / `Esc` | **II** |
 | Mute | `M` | Speaker button |
+| Rain | Menu / HUD **Rain** | Menu / HUD **Rain** |
 
 The game pauses when the tab or app is backgrounded.
 

@@ -116,9 +116,15 @@ button.ghost { background: rgba(255, 255, 255, 0.04); }
 
 .hud-top {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   align-items: flex-start;
+  flex-wrap: wrap;
+}
+.hud-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
 }
 
 .hud-nitro {

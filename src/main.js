@@ -541,7 +541,7 @@ function updateRace(dt, ctl, rawDt = dt) {
     race.time += dt;
   }
 
-  const bump = Math.abs(roadBump(race.z, race.x)) * (race.speed / 20);
+  const bump = Math.abs(roadBump(race.z, race.x)) * Math.min(1, race.speed / 40);
   playerBike.root.position.set(race.x, 0, race.z);
   updateBikeVisual(playerBike, dt, {
     speed: race.speed,
@@ -580,11 +580,13 @@ function updateRace(dt, ctl, rawDt = dt) {
   world.follow(race.z);
   world.updateTraffic(dt, { z: race.z, speed: race.speed });
 
-  camera.fov = 60 + Math.min(18, race.speed * 0.28);
+  const nitroOn = ctl.nitro && race.nitro > 0.02 && ctl.throttle && race.countdown <= 0;
+  const fovTarget = 62 + Math.min(3.2, race.speed * 0.045) + (nitroOn ? 0.8 : 0);
+  camera.fov += (fovTarget - camera.fov) * (1 - Math.exp(-dt * 3));
   camera.updateProjectionMatrix();
-  const camTarget = new THREE.Vector3(race.x * 0.45, 1.72 + bump * 2, race.z - 4.6);
-  camera.position.lerp(camTarget, 1 - Math.pow(0.001, dt));
-  camera.lookAt(race.x * 0.25, 0.95, race.z + 10);
+  const camTarget = new THREE.Vector3(race.x * 0.35, 1.78, race.z - 4.8);
+  camera.position.lerp(camTarget, 1 - Math.exp(-dt * 6));
+  camera.lookAt(race.x * 0.2, 0.95, race.z + 9);
 
   sky.position.set(race.x, 0, race.z);
   moon.position.set(race.x - 16, 26, race.z - 8);
@@ -697,7 +699,7 @@ function tick() {
 
 function tickInner() {
   const rawDt = clock.getDelta();
-  const dt = Math.min(0.1, rawDt);
+  const dt = Math.min(1 / 30, rawDt);
   const ctl = input.sample();
   if (ctl.mute) {
     save.muted = !save.muted;

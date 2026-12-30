@@ -233,12 +233,11 @@ export function createComposer(renderer, scene, camera, quality) {
         void main() {
           vec4 c = texture2D(tDiffuse, vUv);
           vec3 col = c.rgb;
-          col = pow(col, vec3(0.96));
-          col.r *= 1.04;
-          col.b *= 1.08;
-          col.g *= 0.98;
-          float vig = smoothstep(1.15, 0.35, length(vUv - 0.5));
-          col *= mix(0.78, 1.0, vig);
+          col = pow(col, vec3(0.98));
+          col.r *= 1.02;
+          col.b *= 1.03;
+          float vig = smoothstep(1.25, 0.45, length(vUv - 0.5));
+          col *= mix(0.92, 1.0, vig);
           gl_FragColor = vec4(col, c.a);
         }
       `,
@@ -253,6 +252,6 @@ export function setMotionBlur(blurPass, speed, enabled) {
   if (!blurPass) return;
   blurPass.enabled = enabled;
   const t = THREE.MathUtils.clamp((speed - 8) / 42, 0, 1);
-  blurPass.uniforms.uAmount.value = enabled ? t * t * 1.35 : 0;
-  blurPass.uniforms.uDir.value.set(0, 0.008 + t * 0.02);
+  blurPass.uniforms.uAmount.value = enabled ? t * t * 0.28 : 0;
+  blurPass.uniforms.uDir.value.set(0, 0.004 + t * 0.006);
 }

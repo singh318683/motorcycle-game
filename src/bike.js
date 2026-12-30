@@ -191,21 +191,17 @@ export function updateBikeVisual(bike, dt, { speed, throttle, brake, steer, bump
   if (bike.wheelF) bike.wheelF.rotateX(dSpin);
   if (bike.wheelR) bike.wheelR.rotateX(dSpin);
 
-  const frontTarget = THREE.MathUtils.clamp(brake * 0.09 + bump * 0.04 - throttle * 0.015, 0, 0.12);
-  const rearTarget = THREE.MathUtils.clamp(throttle * 0.07 + bump * 0.05 + brake * 0.01, 0, 0.11);
-  const k = 38;
-  const d = 9;
-  bike.frontVel += (frontTarget - bike.frontComp) * k * dt - bike.frontVel * d * dt;
-  bike.rearVel += (rearTarget - bike.rearComp) * k * dt - bike.rearVel * d * dt;
-  bike.frontComp += bike.frontVel * dt * 12;
-  bike.rearComp += bike.rearVel * dt * 12;
-  bike.frontComp = THREE.MathUtils.clamp(bike.frontComp, 0, 0.14);
-  bike.rearComp = THREE.MathUtils.clamp(bike.rearComp, 0, 0.13);
+  const rideBump = bump * 0.15;
+  const frontTarget = THREE.MathUtils.clamp(brake * 0.045 + rideBump - throttle * 0.008, 0, 0.06);
+  const rearTarget = THREE.MathUtils.clamp(throttle * 0.035 + rideBump + brake * 0.006, 0, 0.055);
+  const follow = 1 - Math.exp(-dt * 8);
+  bike.frontComp += (frontTarget - bike.frontComp) * follow;
+  bike.rearComp += (rearTarget - bike.rearComp) * follow;
 
   if (bike.fork) bike.fork.position.y = bike.restForkY - bike.frontComp;
-  bike.chassis.position.y = bike.restChassisY - (bike.frontComp + bike.rearComp) * 0.45;
-  const pitchTarget = bike.frontComp * 1.8 - bike.rearComp * 1.6;
-  bike.pitch += (pitchTarget - bike.pitch) * Math.min(1, dt * 10);
+  bike.chassis.position.y = bike.restChassisY - (bike.frontComp + bike.rearComp) * 0.35;
+  const pitchTarget = bike.frontComp * 1.1 - bike.rearComp * 0.9;
+  bike.pitch += (pitchTarget - bike.pitch) * follow;
   bike.chassis.rotation.x = bike.pitch;
   bike.lean.rotation.z = THREE.MathUtils.lerp(bike.lean.rotation.z, -steer * 0.38, Math.min(1, dt * 8));
 }

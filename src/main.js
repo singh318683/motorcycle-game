@@ -618,14 +618,21 @@ function updateRace(dt, ctl, rawDt = dt) {
 }
 
 function updateGarage(dt) {
-  garageAngle += dt * 0.12;
+  if (!window.__nox?.freezeGarageCam) garageAngle += dt * 0.12;
   if (garageBike) {
     garageBike.root.rotation.y = garageAngle;
     updateBikeVisual(garageBike, dt, { speed: 0, throttle: 0, brake: 0, steer: 0, bump: 0.01 });
   }
-  camera.position.set(2.35, 1.22, 2.7);
-  camera.lookAt(0.0, 0.68, 0.15);
-  camera.fov = 38;
+  if (window.__nox?.freezeGarageCam && window.__nox._cam) {
+    const c = window.__nox._cam;
+    camera.position.set(...c.pos);
+    camera.lookAt(...c.look);
+    camera.fov = c.fov;
+  } else {
+    camera.position.set(2.35, 1.22, 2.7);
+    camera.lookAt(0.0, 0.68, 0.15);
+    camera.fov = 38;
+  }
   camera.updateProjectionMatrix();
 }
 
@@ -766,6 +773,22 @@ function tickInner() {
   if (quality.bloom || quality.motionBlur || quality.grade) composerPack.composer.render();
   else renderer.render(scene, camera);
 }
+
+window.__nox = {
+  setGarageAngle(a) { garageAngle = a; },
+  freezeGarageCam: false,
+  setCamera(pos, look, fov = 38) {
+    this.freezeGarageCam = true;
+    this._cam = { pos, look, fov };
+  },
+  clearCamera() {
+    this.freezeGarageCam = false;
+    this._cam = null;
+  },
+  mode() { return mode; },
+  scene,
+  camera,
+};
 
 boot().catch((err) => {
   console.error(err);

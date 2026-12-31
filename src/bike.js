@@ -130,7 +130,7 @@ export function createBike(assets, { paintId, kitId, glowId, withRider = true, l
   chassis.add(under);
 
   if (withRider) {
-    chassis.add(createRacingRider(assets, { suit: 0x151922, accent: 0x3ce7ff }));
+    chassis.add(createRacingRider(assets, { suit: 0xffffff }));
   }
 
   const wheelF = visual.getObjectByName('wheel_F');
@@ -204,6 +204,12 @@ export function updateBikeVisual(bike, dt, { speed, throttle, brake, steer, bump
   bike.pitch += (pitchTarget - bike.pitch) * follow;
   bike.chassis.rotation.x = bike.pitch;
   bike.lean.rotation.z = THREE.MathUtils.lerp(bike.lean.rotation.z, -steer * 0.38, Math.min(1, dt * 8));
+  const rider = bike.chassis.getObjectByName('rider');
+  if (rider) {
+    const tuck = THREE.MathUtils.clamp(throttle * 0.07 + Math.min(speed, 48) * 0.0011, 0, 0.11);
+    rider.rotation.x += (tuck - rider.rotation.x) * follow;
+    rider.position.y = -tuck * 0.04;
+  }
 }
 
 export function createRival(assets, color, kind = 'sport') {
@@ -220,7 +226,7 @@ export function createRival(assets, color, kind = 'sport') {
   if (kick) kick.visible = false;
   const root = new THREE.Group();
   root.add(visual);
-  const suit = kind === 'cruiser' ? 0x1c2430 : 0x1a1216;
-  root.add(createRacingRider(assets, { suit, accent: color }));
+  const suit = kind === 'cruiser' ? 0x3a2a18 : color;
+  root.add(createRacingRider(assets, { suit, lod: true }));
   return { root, visual, wheelF: visual.getObjectByName('wheel_F'), wheelR: visual.getObjectByName('wheel_R') };
 }

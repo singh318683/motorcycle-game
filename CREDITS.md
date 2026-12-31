@@ -10,9 +10,9 @@ All third-party assets below are licensed for commercial use and redistribution.
 | --- | --- | --- | --- |
 | Sport Motorcycle | [tevy.dev](https://tevy.dev/models/sport-motorcycle) | CC0 1.0 | Player and rival sport bike; LOD0 and LOD1 |
 | Cruiser Motorcycle | [tevy.dev](https://tevy.dev/models/cruiser-motorcycle) | CC0 1.0 | Rival bike |
-| Cyclist | [tevy.dev](https://tevy.dev/models/cyclist) | CC0 1.0 | Bundled source asset; the in-game rider is original procedural geometry |
-| Motorcycle helmet | [Mint](https://mint.gg/free-3d-models/black-motorcycle-helmet) | CC0 1.0 | Full-face helmet attached to the rider |
-| Motorcycle Racer Character | [Mint](https://mint.gg/free-3d-models/motorcycle-racer-character) | CC0 1.0 | Bundled reference mesh; the in-game rider is original seated geometry using the helmet |
+| Cyclist | [tevy.dev](https://tevy.dev/models/cyclist) | CC0 1.0 | Bundled source asset; not used for the in-game rider |
+| Motorcycle helmet | [Mint](https://mint.gg/free-3d-models/black-motorcycle-helmet) | CC0 1.0 | Bundled full-face helmet; the in-game rider uses the helmet already modeled on the Mint racer |
+| Motorcycle Racer Character | [Mint](https://mint.gg/free-3d-models/motorcycle-racer-character) | CC0 1.0 | Human rider body in a racing leather suit, gloves, boots, and full-face helmet. Posed in Blender onto the Noxline bike and exported as `rider-human.glb` and `rider-human-lod.glb` |
 | Five-Door Hatchback | [tevy.dev](https://tevy.dev/models/hatchback) | CC0 1.0 | Traffic |
 | Mid-Size SUV | [tevy.dev](https://tevy.dev/models/suv) | CC0 1.0 | Traffic |
 | Family Estate Car | [tevy.dev](https://tevy.dev/models/estate-car) | CC0 1.0 | Traffic |
@@ -45,7 +45,7 @@ Poly Haven license: [https://polyhaven.com/license](https://polyhaven.com/licens
 
 The following are generated in code and are original to this project:
 
-- Posed racing rider mesh baked in Blender, rain, splashes, and tire spray
+- Rain, splashes, and tire spray
 - Body-kit meshes (Razor Aero, Ronin Street, Phantom Wide, stock lip)
 - Neon underglow strips, lights, and road glow
 - Tire, carbon, and paint normal maps
